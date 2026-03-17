@@ -1,0 +1,29 @@
+{
+  "banners": [
+    {
+      "id": 1,
+      "title": "Summer Collection 2026",
+      "image": "http://localhost:5000/images/ads/ad-1773264714677.jpg",
+      "link": "#",
+      "active": true,
+      "createdAt": "2026-03-01T08:00:00Z",
+      "updatedAt": "2026-03-11T21:31:54.692Z"
+    },
+    {
+      "id": 2,
+      "title": "New Arrivals",
+      "image": "/images/ads/new-arrivals.jpg",
+      "link": "#",
+      "active": true,
+      "createdAt": "2026-03-01T08:15:00Z"
+    },
+    {
+      "id": 3,
+      "title": "50% Off Sale",
+      "image": "/images/ads/sale-banner.jpg",
+      "link": "#",
+      "active": true,
+      "createdAt": "2026-03-01T08:30:00Z"
+    }
+  ]
+}

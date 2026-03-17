@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Environment variables — never commit these
+.env
+frontend/.env
+backend/.env
+
+# Vite build output
+frontend/dist/
+frontend/.vite/
+
+# Uploaded files (user-generated content — exclude from git)
+backend/uploads/payments/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log

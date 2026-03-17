@@ -1,0 +1,11 @@
+{
+  "users": [
+    {
+      "username": "admin",
+      "password": "adminpass"
+    }
+  ],
+  "upi": {
+    "id": "store@upi"
+  }
+}

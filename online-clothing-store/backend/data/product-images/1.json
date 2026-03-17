@@ -1,0 +1,26 @@
+{
+  "productId": 1,
+  "images": [
+    {
+      "index": 1,
+      "url": "http://localhost:5000/images/products/prod-1773264460264.jpg",
+      "uploadedAt": "2026-03-11T21:27:40.337Z"
+    },
+    {
+      "index": 2,
+      "url": "http://localhost:5000/images/products/prod-1773264460288.jpg",
+      "uploadedAt": "2026-03-11T21:27:40.337Z"
+    },
+    {
+      "index": 3,
+      "url": "http://localhost:5000/images/products/prod-1773264460305.jpg",
+      "uploadedAt": "2026-03-11T21:27:40.337Z"
+    },
+    {
+      "index": 4,
+      "url": "http://localhost:5000/images/products/prod-1773264460315.jpg",
+      "uploadedAt": "2026-03-11T21:27:40.337Z"
+    }
+  ],
+  "updatedAt": "2026-03-11T21:27:40.337Z"
+}

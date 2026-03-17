@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1773145976406,
+    "orderNumber": "ORD2603101802",
+    "customerName": "123",
+    "mobileNumber": "9898989898",
+    "address": "iugygihnbhoiln ,",
+    "items": [
+      {
+        "id": 1,
+        "name": "Classic Blue T-Shirt",
+        "description": "High-quality cotton t-shirt perfect for everyday wear",
+        "price": 499,
+        "category": "T-Shirts",
+        "image": "/images/products/blue-tshirt.jpg",
+        "stock": 50,
+        "createdAt": "2026-03-01T10:00:00Z",
+        "quantity": 1
+      },
+      {
+        "id": 3,
+        "name": "Black Denim Jeans",
+        "description": "Classic black denim jeans with comfortable fit",
+        "price": 1299,
+        "category": "Jeans",
+        "image": "/images/products/black-jeans.jpg",
+        "stock": 45,
+        "createdAt": "2026-03-01T10:30:00Z",
+        "quantity": 1
+      }
+    ],
+    "totalAmount": 1798,
+    "status": "confirmed",
+    "paymentMethod": "PhonePe",
+    "paymentScreenshot": "/payments/payment-1773146506360-Screenshot 2026-02-25 201605.png",
+    "createdAt": "2026-03-10T12:32:56.406Z"
+  }
+]
