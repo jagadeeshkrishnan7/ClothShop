@@ -9,7 +9,12 @@ const PaymentPage = () => {
   const orderId = searchParams.get('orderId');
   const amount = searchParams.get('amount');
   const [order, setOrder] = useState(null);
-  const [upiSettings, setUpiSettings] = useState({ id: '' });
+  const [upiSettings, setUpiSettings] = useState({
+    phonepe: { id: '', enabled: true },
+    gpay:    { id: '', enabled: true },
+    paytm:   { id: '', enabled: true },
+    bhim:    { id: '', enabled: true },
+  });
   const [paymentMethod, setPaymentMethod] = useState('PhonePe');
   const [paymentUploaded, setPaymentUploaded] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -29,40 +34,61 @@ const PaymentPage = () => {
     try {
       const res = await getAdminSettings();
       const upi = res.data?.upi || {};
-      // Support both new single-id format and old separate fields
-      const id = upi.id || upi.phonepe || 'store@upi';
-      setUpiSettings({ id });
+      if (upi.phonepe && typeof upi.phonepe === 'object') {
+        // New per-app format
+        setUpiSettings({
+          phonepe: { id: upi.phonepe?.id || '', enabled: upi.phonepe?.enabled ?? true },
+          gpay:    { id: upi.gpay?.id    || '', enabled: upi.gpay?.enabled    ?? true },
+          paytm:   { id: upi.paytm?.id  || '', enabled: upi.paytm?.enabled   ?? true },
+          bhim:    { id: upi.bhim?.id   || '', enabled: upi.bhim?.enabled    ?? true },
+        });
+      } else {
+        // Legacy single-id format — apply to all
+        const legacyId = upi.id || upi.phonepe || '';
+        setUpiSettings({
+          phonepe: { id: legacyId, enabled: true },
+          gpay:    { id: legacyId, enabled: true },
+          paytm:   { id: legacyId, enabled: true },
+          bhim:    { id: legacyId, enabled: true },
+        });
+      }
     } catch (error) {
       console.error('Error loading UPI settings:', error);
-      setUpiSettings({ id: 'store@upi' });
     }
   };
 
-  const handlePayment = (method) => {
-    setPaymentMethod(method);
-    const upiId = upiSettings.id;
+  const [copied, setCopied] = useState(null);
+
+  const getUpiParams = (app) => {
+    const upiId = upiSettings[app]?.id || '';
     const storeName = encodeURIComponent('Online Clothing Store');
     const txnNote = encodeURIComponent(`Order ${order?.orderNumber || ''}`);
     const amt = encodeURIComponent(amount || order?.totalAmount || '0');
+    return { upiId, storeName, txnNote, amt };
+  };
 
-    const upiLinks = {
-      phonepe: `phonepe://pay?pa=${upiId}&pn=${storeName}&am=${amt}&cu=INR&tn=${txnNote}`,
-      googlepay: `tez://upi/pay?pa=${upiId}&pn=${storeName}&am=${amt}&cu=INR&tn=${txnNote}`,
-      paytm: `paytmmp://pay?pa=${upiId}&pn=${storeName}&am=${amt}&cu=INR&tn=${txnNote}`
+  const handlePayment = (app) => {
+    const { upiId, storeName, txnNote, amt } = getUpiParams(app);
+    const upiParams = `pa=${upiId}&pn=${storeName}&am=${amt}&cu=INR&tn=${txnNote}`;
+    const intentPackages = {
+      phonepe: 'com.phonepe.app',
+      gpay:    'com.google.android.apps.nbu.paisa.user',
+      paytm:   'net.one97.paytm',
+      bhim:    'in.org.npci.upiapp',
     };
+    const pkg = intentPackages[app];
+    const link = pkg
+      ? `intent://pay?${upiParams}#Intent;scheme=upi;package=${pkg};end`
+      : `upi://pay?${upiParams}`;
+    window.location.href = link;
+  };
 
-    const deepLink = upiLinks[method];
-    // Try to open the specific app; if not installed, fall back to generic UPI link
-    const fallbackLink = `upi://pay?pa=${upiId}&pn=${storeName}&am=${amt}&cu=INR&tn=${txnNote}`;
-
-    // Open deep link; browser will fall back gracefully if app is not installed
-    window.location.href = deepLink;
-    // Fallback timeout: if app didn't open after 1.5s, try generic UPI
-    setTimeout(() => {
-      if (!document.hidden) {
-        window.location.href = fallbackLink;
-      }
-    }, 1500);
+  const copyUpiId = (app) => {
+    const id = upiSettings[app]?.id || '';
+    navigator.clipboard.writeText(id).then(() => {
+      setCopied(app);
+      setTimeout(() => setCopied(null), 2500);
+    });
   };
 
   const handleUploadPayment = async (e) => {
@@ -140,43 +166,64 @@ const PaymentPage = () => {
             </div>
 
             <div className="mb-8">
-              <h2 className="text-xl font-bold mb-4">Step 1: Choose Payment Method & Pay</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <motion.button
-                  onClick={() => handlePayment('phonepe')}
-                  className="p-4 border-2 border-gray-300 rounded-lg hover:border-green-500 transition-colors"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <div className="text-center">
-                    <div className="text-4xl mb-2">📱</div>
-                    <div className="font-bold">PhonePe</div>
-                  </div>
-                </motion.button>
+              <h2 className="text-xl font-bold mb-4">Step 1: Pay via UPI</h2>
 
-                <motion.button
-                  onClick={() => handlePayment('googlepay')}
-                  className="p-4 border-2 border-gray-300 rounded-lg hover:border-blue-500 transition-colors"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <div className="text-center">
-                    <div className="text-4xl mb-2">💰</div>
-                    <div className="font-bold">Google Pay</div>
-                  </div>
-                </motion.button>
+              {/* Amount row */}
+              <div className="mb-5 p-4 bg-green-50 border border-green-200 rounded-xl text-center">
+                <p className="text-3xl font-bold text-green-700">₹{amount || order?.totalAmount}</p>
+                <p className="text-sm text-gray-500 mt-1">Choose your UPI app below to pay</p>
+              </div>
 
-                <motion.button
-                  onClick={() => handlePayment('paytm')}
-                  className="p-4 border-2 border-gray-300 rounded-lg hover:border-blue-600 transition-colors"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <div className="text-center">
-                    <div className="text-4xl mb-2">💳</div>
-                    <div className="font-bold">Paytm</div>
+              {/* Per-app cards — only show enabled apps */}
+              {[
+                { key: 'phonepe', label: 'PhonePe',     icon: '📱', appLabel: 'PhonePe',   bg: 'bg-purple-600 hover:bg-purple-700' },
+                { key: 'gpay',   label: 'Google Pay',   icon: '🔵', appLabel: 'GooglePay',  bg: 'bg-blue-500 hover:bg-blue-600' },
+                { key: 'paytm',  label: 'Paytm',        icon: '💳', appLabel: 'Paytm',      bg: 'bg-sky-500 hover:bg-sky-600' },
+                { key: 'bhim',   label: 'BHIM / Other', icon: '🏦', appLabel: 'BHIM',       bg: 'bg-orange-500 hover:bg-orange-600' },
+              ]
+                .filter(({ key }) => upiSettings[key]?.enabled && upiSettings[key]?.id)
+                .map(({ key, label, icon, appLabel, bg }) => (
+                  <div key={key} className="mb-3 p-4 border rounded-xl bg-gray-50">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-bold flex items-center gap-2">
+                        <span className="text-xl">{icon}</span> {label}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-sm text-gray-600">{upiSettings[key].id}</span>
+                        <button
+                          type="button"
+                          onClick={() => copyUpiId(key)}
+                          className={`text-xs font-semibold px-2 py-1 rounded border transition-colors ${
+                            copied === key
+                              ? 'bg-green-500 text-white border-green-500'
+                              : 'bg-white text-blue-600 border-blue-300 hover:bg-blue-50'
+                          }`}
+                        >
+                          {copied === key ? '✓' : 'Copy'}
+                        </button>
+                      </div>
+                    </div>
+                    <motion.button
+                      onClick={() => { setPaymentMethod(appLabel); handlePayment(key); }}
+                      className={`w-full py-2.5 ${bg} text-white font-bold rounded-lg transition-colors flex items-center justify-center gap-2`}
+                      whileTap={{ scale: 0.97 }}
+                    >
+                      {icon} Pay ₹{amount || order?.totalAmount} with {label}
+                    </motion.button>
                   </div>
-                </motion.button>
+                ))
+              }
+
+              {/* If no apps configured yet */}
+              {['phonepe','gpay','paytm','bhim'].every(k => !upiSettings[k]?.enabled || !upiSettings[k]?.id) && (
+                <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm text-center">
+                  No UPI apps configured yet. Please contact the store admin.
+                </div>
+              )}
+
+              {/* Manual tip */}
+              <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-800">
+                <strong>Tip:</strong> If you see a ₹2000 QR limit error, copy the UPI ID, open your app manually → Pay to UPI ID, paste it and enter ₹{amount || order?.totalAmount}.
               </div>
             </div>
 

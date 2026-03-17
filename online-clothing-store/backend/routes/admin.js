@@ -51,7 +51,7 @@ const readAdminData = () => {
     const data = fs.readFileSync(adminDataPath, 'utf8');
     return JSON.parse(data);
   } catch (error) {
-    return { users: [{ username: 'admin', password: 'adminpass' }], upi: { id: '' } };
+    return { users: [{ username: 'admin', password: 'adminpass' }], upi: { phonepe: { id: '', enabled: true }, gpay: { id: '', enabled: true }, paytm: { id: '', enabled: true }, bhim: { id: '', enabled: true } } };
   }
 };
 

@@ -156,20 +156,25 @@ router.put('/update/:id', uploadProductImage.array('images', 5), (req, res) => {
     
     // Start with existing images to preserve them
     let imageUrls = [];
-    
-    // If keepImages is specified, use those (e.g., user selected which existing images to keep)
-    if (keepImages && typeof keepImages === 'string') {
-      try {
-        const keepImagesList = JSON.parse(keepImages);
-        if (Array.isArray(keepImagesList)) {
-          imageUrls = keepImagesList.filter(img => img && existingProduct.images && existingProduct.images.includes(img));
+    let keepImagesProvided = false;
+
+    // If keepImages is specified, use that list (even empty — user may have removed all images)
+    if (keepImages !== undefined && keepImages !== null) {
+      keepImagesProvided = true;
+      if (typeof keepImages === 'string') {
+        try {
+          const keepImagesList = JSON.parse(keepImages);
+          if (Array.isArray(keepImagesList)) {
+            imageUrls = keepImagesList.filter((img) => typeof img === 'string' && img.length > 0);
+          }
+        } catch (e) {
+          // JSON parse failed — fall back to keeping all existing
+          imageUrls = existingProduct.images || [];
+          keepImagesProvided = false;
         }
-      } catch (e) {
-        // If parsing fails, keep all existing images
-        imageUrls = existingProduct.images || [];
       }
     } else {
-      // Default: keep all existing images
+      // keepImages param not sent — default: keep all existing images
       imageUrls = existingProduct.images || [];
     }
 
@@ -200,8 +205,8 @@ router.put('/update/:id', uploadProductImage.array('images', 5), (req, res) => {
       price: parsedPrice,
       category: category && category.trim() ? category : existingProduct.category,
       stock: parsedStock,
-      images: imageUrls && imageUrls.length > 0 ? imageUrls : existingProduct.images || [],
-      image: (imageUrls && imageUrls.length > 0 ? imageUrls[0] : existingProduct.image) || '',
+      images: imageUrls,
+      image: imageUrls[0] || '',
       createdAt: existingProduct.createdAt,
       updatedAt: new Date().toISOString()
     };

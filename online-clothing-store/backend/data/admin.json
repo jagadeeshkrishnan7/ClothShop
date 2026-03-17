@@ -6,6 +6,9 @@
     }
   ],
   "upi": {
-    "id": "store@upi"
+    "phonepe": { "id": "", "enabled": true },
+    "gpay":    { "id": "", "enabled": true },
+    "paytm":   { "id": "", "enabled": true },
+    "bhim":    { "id": "", "enabled": true }
   }
 }

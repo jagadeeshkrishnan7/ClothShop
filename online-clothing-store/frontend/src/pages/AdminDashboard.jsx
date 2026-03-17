@@ -25,6 +25,12 @@ const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState('products');
   const [ordersList, setOrdersList] = useState([]);
   const [settings, setSettings] = useState({ users: [], upi: {} });
+  const [upiForm, setUpiForm] = useState({
+    phonepe: { id: '', enabled: true },
+    gpay:    { id: '', enabled: true },
+    paytm:   { id: '', enabled: true },
+    bhim:    { id: '', enabled: true },
+  });
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [ads, setAds] = useState(null);
@@ -97,6 +103,7 @@ const AdminDashboard = () => {
     try {
       const res = await getAdminSettings();
       setSettings(res.data);
+      syncUpiForm(res.data?.upi);
     } catch (err) {
       console.error('Error loading settings', err);
     }
@@ -1245,30 +1252,54 @@ const AdminDashboard = () => {
               exit={{ opacity: 0 }}
               className="bg-white rounded-lg shadow-lg p-6"
             >
-              <h2 className="text-2xl font-bold mb-6">UPI Payment Settings</h2>
-              <p className="text-gray-500 text-sm mb-4">This UPI ID will be used for all payment methods (PhonePe, Google Pay, Paytm, etc.)</p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const id = e.target.upiId.value.trim();
-                  updateAdminSettings({ upi: { id } }).then(loadSettings);
-                  alert('UPI ID updated successfully');
-                }}
-              >
-                <div className="max-w-md">
-                  <label className="block text-sm font-medium mb-1">UPI ID</label>
-                  <input
-                    name="upiId"
-                    defaultValue={settings.upi?.id || settings.upi?.phonepe || ''}
-                    placeholder="yourname@upi"
-                    className="px-3 py-2 border rounded w-full text-base"
-                  />
-                  <p className="text-xs text-gray-400 mt-1">Example: storename@ybl, 9876543210@paytm</p>
+              <h2 className="text-2xl font-bold mb-2">UPI Payment Settings</h2>
+              <p className="text-gray-500 text-sm mb-6">Configure each UPI app separately. Disable any app to hide it from the payment page.</p>
+
+              {[
+                { key: 'phonepe', label: 'PhonePe', icon: '📱', color: 'purple', placeholder: 'yourname@ybl' },
+                { key: 'gpay',   label: 'Google Pay', icon: '🔵', color: 'blue',   placeholder: 'yourname@okicici' },
+                { key: 'paytm',  label: 'Paytm',      icon: '💳', color: 'sky',    placeholder: 'yourname@paytm' },
+                { key: 'bhim',   label: 'BHIM / Other', icon: '🏦', color: 'orange', placeholder: 'yourname@upi' },
+              ].map(({ key, label, icon, placeholder }) => (
+                <div key={key} className="mb-5 p-4 border rounded-xl bg-gray-50">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="font-bold text-base flex items-center gap-2">
+                      <span className="text-xl">{icon}</span> {label}
+                    </span>
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <span className="text-sm text-gray-600">Enable</span>
+                      <input
+                        type="checkbox"
+                        checked={upiForm[key]?.enabled ?? true}
+                        onChange={(e) => setUpiForm((prev) => ({ ...prev, [key]: { ...prev[key], enabled: e.target.checked } }))}
+                        className="w-4 h-4 accent-green-600"
+                      />
+                    </label>
+                  </div>
+                  <div className="flex gap-2 items-center">
+                    <input
+                      type="text"
+                      value={upiForm[key]?.id || ''}
+                      onChange={(e) => setUpiForm((prev) => ({ ...prev, [key]: { ...prev[key], id: e.target.value } }))}
+                      placeholder={placeholder}
+                      disabled={!upiForm[key]?.enabled}
+                      className="flex-1 px-3 py-2 border rounded text-sm disabled:bg-gray-200 disabled:text-gray-400"
+                    />
+                  </div>
                 </div>
-                <button className="mt-4 bg-pink-600 text-white px-4 py-2 rounded hover:bg-pink-700 font-semibold">
-                  Save UPI ID
-                </button>
-              </form>
+              ))}
+
+              <button
+                onClick={() => {
+                  updateAdminSettings({ upi: upiForm }).then(() => {
+                    loadSettings();
+                    alert('UPI settings saved!');
+                  });
+                }}
+                className="mt-2 bg-pink-600 text-white px-6 py-2 rounded-lg hover:bg-pink-700 font-semibold"
+              >
+                Save All UPI Settings
+              </button>
             </motion.div>
           )}
 
